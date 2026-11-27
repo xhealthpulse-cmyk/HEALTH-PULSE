@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Student wellness profile, class grade (6-12), preferences, streaks, points, and badges",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "studentClass": {
+          "type": "string",
+          "enum": ["Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12"]
+        },
+        "favouriteFruit": { "type": "string", "maxLength": 60 },
+        "favouriteSport": { "type": "string", "maxLength": 60 },
+        "mode": { "type": "string", "enum": ["student", "exam"] },
+        "language": { "type": "string", "enum": ["english", "hindi"] },
+        "totalPoints": { "type": "number" },
+        "currentStreak": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "badges": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "studentClass",
+        "favouriteFruit",
+        "favouriteSport",
+        "mode",
+        "language",
+        "totalPoints",
+        "currentStreak",
+        "bestStreak",
+        "badges",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persistent Health Buddy conversation turn owned by the student",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "mode": { "type": "string", "enum": ["student", "exam"] },
+        "language": { "type": "string", "enum": ["english", "hindi"] },
+        "hasImage": { "type": "boolean", "description": "Whether a medical photo was attached during this turn (image bytes are not stored in Firestore)" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "text", "mode", "language", "createdAt", "updatedAt"]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Daily habit tracker, study-health balance log, and daily challenge record per date",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 16 },
+        "waterGlasses": { "type": "number" },
+        "earlySleep": { "type": "boolean" },
+        "sleepHours": { "type": "number" },
+        "exerciseDone": { "type": "boolean" },
+        "stressFreeBreak": { "type": "boolean" },
+        "healthyTiffin": { "type": "boolean" },
+        "studyHours": { "type": "number" },
+        "breakMinutes": { "type": "number" },
+        "dailyChallengeDone": { "type": "boolean" },
+        "dailyChallengeId": { "type": "string", "maxLength": 80 },
+        "pointsEarned": { "type": "number" },
+        "mood": { "type": "string", "enum": ["energized", "calm", "tired", "stressed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "waterGlasses",
+        "earlySleep",
+        "sleepHours",
+        "exerciseDone",
+        "stressFreeBreak",
+        "healthyTiffin",
+        "studyHours",
+        "breakMinutes",
+        "dailyChallengeDone",
+        "dailyChallengeId",
+        "pointsEarned",
+        "mood",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuroraHealthState": {
+      "title": "AuroraHealthState",
+      "description": "Glass Aurora personal health tracker state including goals, water, sleep, workouts, meals, and mood check-ins",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "darkTheme": { "type": "boolean" },
+        "units": { "type": "string", "enum": ["metric", "imperial"] },
+        "notifications": { "type": "boolean" },
+        "goals": { "type": "object" },
+        "todaySteps": { "type": "number" },
+        "waterMl": { "type": "number" },
+        "sleepHours": { "type": "number" },
+        "sleepDeepMin": { "type": "number" },
+        "sleepLightMin": { "type": "number" },
+        "sleepRemMin": { "type": "number" },
+        "currentMood": { "type": "string", "enum": ["energized", "calm", "focused", "tired", "stressed"] },
+        "workouts": { "type": "array" },
+        "meals": { "type": "array" },
+        "moodEntries": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "userName",
+        "darkTheme",
+        "units",
+        "notifications",
+        "goals",
+        "todaySteps",
+        "waterMl",
+        "sleepHours",
+        "sleepDeepMin",
+        "sleepLightMin",
+        "sleepRemMin",
+        "currentMood",
+        "workouts",
+        "meals",
+        "moodEntries",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student profile, class level, preferences, points, streaks, and unlocked badges"
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Per-student Health Buddy AI chat history"
+    },
+    "/users/{userId}/habitLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "Daily wellness habits, study-health balance metrics, and daily challenge completion"
+    },
+    "/users/{userId}/auroraState/{stateId}": {
+      "schema": { "$ref": "#/entities/AuroraHealthState" },
+      "description": "Glass Aurora synchronized health tracking metrics, goals, workouts, meals, and mood timeline"
+    }
+  }
+}

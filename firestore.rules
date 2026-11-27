@@ -1,0 +1,265 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'email', 'studentClass', 'favouriteFruit',
+          'favouriteSport', 'mode', 'language', 'totalPoints',
+          'currentStreak', 'bestStreak', 'badges', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'email', 'studentClass', 'favouriteFruit',
+          'favouriteSport', 'mode', 'language', 'totalPoints',
+          'currentStreak', 'bestStreak', 'badges', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.studentClass in [
+          'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'
+        ]
+        && data.favouriteFruit is string && data.favouriteFruit.size() <= 60
+        && data.favouriteSport is string && data.favouriteSport.size() <= 60
+        && data.mode in ['student', 'exam']
+        && data.language in ['english', 'hindi']
+        && data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 1000000
+        && data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 3650
+        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 3650
+        && data.badges is list && data.badges.size() <= 20
+        && (data.badges.size() == 0 || (data.badges[0] is string && data.badges[0].size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'role', 'text', 'mode', 'language', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'role', 'text', 'mode', 'language', 'hasImage', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.role in ['user', 'assistant']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 4000
+        && data.mode in ['student', 'exam']
+        && data.language in ['english', 'hindi']
+        && (!('hasImage' in data) || data.hasImage is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHabitLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'waterGlasses', 'earlySleep', 'sleepHours',
+          'exerciseDone', 'stressFreeBreak', 'healthyTiffin', 'studyHours',
+          'breakMinutes', 'dailyChallengeDone', 'dailyChallengeId',
+          'pointsEarned', 'mood', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'waterGlasses', 'earlySleep', 'sleepHours',
+          'exerciseDone', 'stressFreeBreak', 'healthyTiffin', 'studyHours',
+          'breakMinutes', 'dailyChallengeDone', 'dailyChallengeId',
+          'pointsEarned', 'mood', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 16
+        && data.waterGlasses is number && data.waterGlasses >= 0 && data.waterGlasses <= 20
+        && data.earlySleep is bool
+        && data.sleepHours is number && data.sleepHours >= 0 && data.sleepHours <= 16
+        && data.exerciseDone is bool
+        && data.stressFreeBreak is bool
+        && data.healthyTiffin is bool
+        && data.studyHours is number && data.studyHours >= 0 && data.studyHours <= 18
+        && data.breakMinutes is number && data.breakMinutes >= 0 && data.breakMinutes <= 480
+        && data.dailyChallengeDone is bool
+        && data.dailyChallengeId is string && data.dailyChallengeId.size() <= 80
+        && data.pointsEarned is number && data.pointsEarned >= 0 && data.pointsEarned <= 500
+        && data.mood in ['energized', 'calm', 'tired', 'stressed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuroraGoals(goals) {
+      return goals is map
+        && goals.keys().hasAll(['stepsGoal', 'waterGoalMl', 'sleepGoalHours', 'caloriesGoal', 'activeMinutesGoal'])
+        && goals.keys().hasOnly(['stepsGoal', 'waterGoalMl', 'sleepGoalHours', 'caloriesGoal', 'activeMinutesGoal'])
+        && goals.stepsGoal is number && goals.stepsGoal >= 1000 && goals.stepsGoal <= 50000
+        && goals.waterGoalMl is number && goals.waterGoalMl >= 500 && goals.waterGoalMl <= 8000
+        && goals.sleepGoalHours is number && goals.sleepGoalHours >= 4 && goals.sleepGoalHours <= 14
+        && goals.caloriesGoal is number && goals.caloriesGoal >= 800 && goals.caloriesGoal <= 6000
+        && goals.activeMinutesGoal is number && goals.activeMinutesGoal >= 10 && goals.activeMinutesGoal <= 300;
+    }
+
+    function isValidAuroraState(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'userName', 'darkTheme', 'units', 'notifications',
+          'goals', 'todaySteps', 'waterMl', 'sleepHours', 'sleepDeepMin',
+          'sleepLightMin', 'sleepRemMin', 'currentMood', 'workouts',
+          'meals', 'moodEntries', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'userName', 'darkTheme', 'units', 'notifications',
+          'goals', 'todaySteps', 'waterMl', 'sleepHours', 'sleepDeepMin',
+          'sleepLightMin', 'sleepRemMin', 'currentMood', 'workouts',
+          'meals', 'moodEntries', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80
+        && data.darkTheme is bool
+        && data.units in ['metric', 'imperial']
+        && data.notifications is bool
+        && isValidAuroraGoals(data.goals)
+        && data.todaySteps is number && data.todaySteps >= 0 && data.todaySteps <= 200000
+        && data.waterMl is number && data.waterMl >= 0 && data.waterMl <= 15000
+        && data.sleepHours is number && data.sleepHours >= 0 && data.sleepHours <= 24
+        && data.sleepDeepMin is number && data.sleepDeepMin >= 0 && data.sleepDeepMin <= 720
+        && data.sleepLightMin is number && data.sleepLightMin >= 0 && data.sleepLightMin <= 720
+        && data.sleepRemMin is number && data.sleepRemMin >= 0 && data.sleepRemMin <= 720
+        && data.currentMood in ['energized', 'calm', 'focused', 'tired', 'stressed']
+        && data.workouts is list && data.workouts.size() <= 60
+        && (data.workouts.size() == 0 || data.workouts[0] is map)
+        && data.meals is list && data.meals.size() <= 60
+        && (data.meals.size() == 0 || data.meals[0] is map)
+        && data.moodEntries is list && data.moodEntries.size() <= 60
+        && (data.moodEntries.size() == 0 || data.moodEntries[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'studentClass', 'favouriteFruit', 'favouriteSport', 'mode', 'language', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'mode', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'language', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'totalPoints', 'currentStreak', 'bestStreak', 'badges', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      match /chatMessages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(messageId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidChatMessage(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isVerifiedOwner(userId);
+      }
+
+      match /habitLogs/{dateKey} {
+        allow get: if isValidId(userId) && isValidId(dateKey) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(dateKey)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidHabitLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(dateKey)
+          && isVerifiedOwner(userId)
+          && isValidHabitLog(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'waterGlasses', 'earlySleep', 'exerciseDone', 'stressFreeBreak', 'healthyTiffin', 'pointsEarned', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'studyHours', 'sleepHours', 'earlySleep', 'breakMinutes', 'mood', 'pointsEarned', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'dailyChallengeDone', 'dailyChallengeId', 'pointsEarned', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(dateKey) && isVerifiedOwner(userId);
+      }
+
+      match /auroraState/{stateId} {
+        allow get: if isValidId(userId) && isValidId(stateId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(stateId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidAuroraState(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(stateId)
+          && isVerifiedOwner(userId)
+          && isValidAuroraState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'userName', 'darkTheme', 'units', 'notifications', 'goals',
+            'todaySteps', 'waterMl', 'sleepHours', 'sleepDeepMin',
+            'sleepLightMin', 'sleepRemMin', 'currentMood', 'workouts',
+            'meals', 'moodEntries', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(stateId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

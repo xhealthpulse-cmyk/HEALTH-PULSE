@@ -1,0 +1,10 @@
+{
+  "name": "X Health Pulse",
+  "description": "Your simple everyday health tracker, 3D body guide, pulse \u0026 camera checker, and AI health helper.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
